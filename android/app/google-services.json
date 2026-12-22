@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "576919619029",
+    "project_id": "notebook-dac9e",
+    "storage_bucket": "notebook-dac9e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:576919619029:android:71dd153415e5454ea4295c",
+        "android_client_info": {
+          "package_name": "com.example.notebook"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "576919619029-bsdi9udj6d8oj1v2ldqfrmgt38k91is8.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDLs_fWgplwY_CMJZItba9hunjobYJ0z3s"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "576919619029-bsdi9udj6d8oj1v2ldqfrmgt38k91is8.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
