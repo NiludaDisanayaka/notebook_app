@@ -445,8 +445,13 @@ class EditorScreen extends StatefulWidget {
 }
 
 class _EditorScreenState extends State<EditorScreen> {
-  late final title = TextEditingController(text: widget.note?['title'] ?? '');
-  late final body = TextEditingController(text: widget.note?['body'] ?? '');
+  late final TextEditingController title = TextEditingController(
+    text: widget.note?['title'] ?? '',
+  );
+  late final TextEditingController body = TextEditingController(
+    text: widget.note?['body'] ?? '',
+  );
+  bool _saving = false;
 
   CollectionReference<Map<String, dynamic>> get _notesRef {
     final uid = FirebaseAuth.instance.currentUser!.uid;
@@ -457,70 +462,269 @@ class _EditorScreenState extends State<EditorScreen> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    body.addListener(_onTextChanged);
+  }
+
+  void _onTextChanged() => setState(() {});
+
+  @override
   void dispose() {
+    body.removeListener(_onTextChanged);
     title.dispose();
     body.dispose();
     super.dispose();
   }
 
-  Future<void> save() async {
-    final payload = {
-      'title': title.text.trim(),
-      'body': body.text,
-      'updatedAt': FieldValue.serverTimestamp(),
-    };
-    if (widget.noteId != null) {
-      await _notesRef.doc(widget.noteId).update(payload);
-    } else {
-      await _notesRef.add({
-        ...payload,
-        'createdAt': FieldValue.serverTimestamp(),
-      });
-    }
-    if (mounted) Navigator.pop(context);
+  int get _wordCount {
+    final text = body.text.trim();
+    if (text.isEmpty) return 0;
+    return text.split(RegExp(r'\s+')).length;
   }
 
-  Future<void> remove() async {
+  Future<void> save() async {
+    if (title.text.trim().isEmpty && body.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Write a title or note before saving'),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+      );
+      return;
+    }
+
+    setState(() => _saving = true);
+    try {
+      final payload = {
+        'title': title.text.trim(),
+        'body': body.text,
+        'updatedAt': FieldValue.serverTimestamp(),
+      };
+      if (widget.noteId != null) {
+        await _notesRef.doc(widget.noteId).update(payload);
+      } else {
+        await _notesRef.add({
+          ...payload,
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+      }
+      if (mounted) Navigator.pop(context);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Failed to save: $e')));
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> confirmDelete() async {
+    final shouldDelete = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text('Delete note?'),
+        content: const Text('This action cannot be undone.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red.shade600),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (shouldDelete != true) return;
     await _notesRef.doc(widget.noteId).delete();
     if (mounted) Navigator.pop(context);
   }
 
   @override
   Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
+    final isEditing = widget.noteId != null;
+
     return Scaffold(
+      backgroundColor: const Color(0xFFF6F7FB),
       appBar: AppBar(
-        title: Text(widget.noteId == null ? 'New Note' : 'Edit Note'),
+        backgroundColor: const Color(0xFFF6F7FB),
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: Text(
+          isEditing ? 'Edit Note' : 'New Note',
+          style: const TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+            color: Color(0xFF1A237E),
+          ),
+        ),
         actions: [
-          if (widget.noteId != null)
-            IconButton(icon: const Icon(Icons.delete), onPressed: remove),
-          IconButton(icon: const Icon(Icons.check), onPressed: save),
-        ],
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            TextField(
-              controller: title,
-              decoration: const InputDecoration(
-                labelText: 'Title',
-                border: OutlineInputBorder(),
+          if (isEditing)
+            IconButton(
+              icon: Icon(
+                Icons.delete_outline_rounded,
+                color: Colors.red.shade400,
               ),
+              tooltip: 'Delete note',
+              onPressed: _saving ? null : confirmDelete,
             ),
-            const SizedBox(height: 12),
-            Expanded(
-              child: TextField(
-                controller: body,
-                maxLines: null,
-                expands: true,
-                textAlignVertical: TextAlignVertical.top,
-                decoration: const InputDecoration(
-                  hintText: 'Write here...',
-                  border: OutlineInputBorder(),
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: FilledButton.icon(
+              onPressed: _saving ? null : save,
+              style: FilledButton.styleFrom(
+                backgroundColor: primary,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
                 ),
               ),
+              icon: _saving
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Icon(Icons.check_rounded, size: 18),
+              label: const Text(
+                'Save',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
             ),
-          ],
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+          child: Column(
+            children: [
+              Expanded(
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(24),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.indigo.withValues(alpha: 0.06),
+                        blurRadius: 20,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    children: [
+                      TextField(
+                        controller: title,
+                        textCapitalization: TextCapitalization.sentences,
+                        style: const TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF1A237E),
+                        ),
+                        decoration: InputDecoration(
+                          hintText: 'Note title...',
+                          hintStyle: TextStyle(
+                            color: Colors.grey.shade400,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          border: InputBorder.none,
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: 8,
+                          ),
+                        ),
+                      ),
+                      Divider(color: Colors.grey.shade200, height: 16),
+                      Expanded(
+                        child: TextField(
+                          controller: body,
+                          maxLines: null,
+                          expands: true,
+                          textAlignVertical: TextAlignVertical.top,
+                          textCapitalization: TextCapitalization.sentences,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            height: 1.6,
+                            color: Color(0xFF263238),
+                          ),
+                          decoration: InputDecoration(
+                            hintText: 'Start writing your thoughts...',
+                            hintStyle: TextStyle(color: Colors.grey.shade400),
+                            border: InputBorder.none,
+                            contentPadding: const EdgeInsets.only(top: 8),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.text_fields_rounded,
+                          size: 16,
+                          color: primary,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          '$_wordCount words  •  ${body.text.length} chars',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey.shade600,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                    Text(
+                      isEditing ? 'Editing' : 'Draft',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: primary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
