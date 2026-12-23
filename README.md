@@ -38,3 +38,10 @@ notebook_app-main/
 │   ├── firebase_options.dart
 │   └── main.dart
 └── pubspec.yaml
+## Screenshots
+
+<p align="center">
+  <img src="login.png" width="220" alt="Login Screen" />
+  <img src="New_Node.png" width="220" alt="My Notes Screen" />
+  <img src="My_Node.png" width="220" alt="Note Editor Screen" />
+</p>
