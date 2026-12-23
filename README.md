@@ -48,8 +48,13 @@ notebook_app-main/
 
 
 
+└── pubspec.yaml
+```
+
+## Screenshots
+
 <p align="center">
-  <img src="screenshots/login.png" width="220" alt="Login Screen" />
-  <img src="screenshots/My_Note.png" width="220" alt="A white mobile app screen titled My Notes showing a note card labeled physics with the description Physics is the study of matter, energy, motion, space... plus a logout arrow, floating add button, and sparse minimalist layout." />
-  <img src="screenshots/New_Note.png" width="220" alt="Note Editor Screen" />
+  <img src="https://raw.githubusercontent.com/NiludaDisanayaka/notebook_app/main/screenshots/login.png" width="220" alt="Login Screen" />
+  <img src="https://raw.githubusercontent.com/NiludaDisanayaka/notebook_app/main/screenshots/My_Note.png" width="220" alt="My Notes Screen" />
+  <img src="https://raw.githubusercontent.com/NiludaDisanayaka/notebook_app/main/screenshots/New_Note.png" width="220" alt="Note Editor Screen" />
 </p>
